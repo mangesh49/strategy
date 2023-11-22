@@ -1,5 +1,6 @@
 # file we upload may need to be a jsonl file 
 # how would we convert this json l file from 
+# maybe seperate the ais to run in seperate files so they can run all day
 import dontshareconfig as d  # Contains the API key
 from openai import OpenAI
 import time

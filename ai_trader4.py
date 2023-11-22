@@ -125,16 +125,16 @@ if data_analysis_output:
         file_ids=[file_id]
     )
 
-    # Ensure backtest output is text before proceeding
-    if backtest_output:
-        parsed_backtest_output = parse_output_for_next_assistant(backtest_output)
+    # # Ensure backtest output is text before proceeding
+    # if backtest_output:
+    #     parsed_backtest_output = parse_output_for_next_assistant(backtest_output)
 
-        # Debugging Assistant
-        create_and_run_assistant(
-            name='Code Debugger',
-            instructions='Debug the provided backtest code and save the final code to bt_code.',
-            model='gpt-4-1106-preview',
-            content=parsed_backtest_output + " Debug and ensure this code works perfectly. YOUR MISSION IS TO DEBUG THE BACKTESTING.PY Code AND OUTPUT THE FINAL CODE IN PYTHON",
-            filename='code_debugger',
-            file_ids=[file_id]
-        )
+    #     # Debugging Assistant
+    #     create_and_run_assistant(
+    #         name='Code Debugger',
+    #         instructions='Debug the provided backtest code and save the final code to bt_code.',
+    #         model='gpt-4-1106-preview',
+    #         content=parsed_backtest_output + " Debug and ensure this code works perfectly. YOUR MISSION IS TO DEBUG THE BACKTESTING.PY Code AND OUTPUT THE FINAL CODE IN PYTHON",
+    #         filename='code_debugger',
+    #         file_ids=[file_id]
+    #     )
