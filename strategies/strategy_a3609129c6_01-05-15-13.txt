@@ -1,0 +1,168 @@
+# RSI + VWAP Trading Strategy
+
+## Strategy Overview
+This strategy combines RSI (Relative Strength Index) momentum signals with VWAP (Volume Weighted Average Price) trend confirmation for intraday trading. The strategy is designed for liquid assets (stocks, futures, major cryptocurrencies) with sufficient volume.
+
+## Core Components
+
+### 1. Indicators & Parameters
+```
+- RSI Period: 14 (standard)
+- RSI Overbought Level: 70
+- RSI Oversold Level: 30
+- VWAP Calculation: Standard daily VWAP resetting at market open
+- Timeframe: 5-minute candles (intraday focus)
+- Position Sizing: 2% risk per trade
+- Stop Loss: 1.5 ATR (Average True Range, 14-period)
+- Take Profit: 2:1 risk-reward ratio
+```
+
+### 2. Entry Conditions
+
+**LONG ENTRY (Both conditions must be met):**
+1. **RSI Condition:** RSI crosses above 30 from below (oversold reversal)
+2. **VWAP Condition:** Price is above VWAP AND price has pulled back to within 0.5% of VWAP
+3. **Volume Confirmation:** Current candle volume > 20-period volume SMA
+
+**SHORT ENTRY (Both conditions must be met):**
+1. **RSI Condition:** RSI crosses below 70 from above (overbought reversal)
+2. **VWAP Condition:** Price is below VWAP AND price has rallied to within 0.5% of VWAP
+3. **Volume Confirmation:** Current candle volume > 20-period volume SMA
+
+### 3. Exit Conditions
+
+**LONG EXIT (Any condition triggers exit):**
+1. Price reaches take profit level (entry price + 2× stop loss distance)
+2. Price reaches stop loss level (entry price - stop loss distance)
+3. RSI crosses above 70 (overbought exit)
+4. Price closes below VWAP by more than 1%
+
+**SHORT EXIT (Any condition triggers exit):**
+1. Price reaches take profit level (entry price - 2× stop loss distance)
+2. Price reaches stop loss level (entry price + stop loss distance)
+3. RSI crosses below 30 (oversold exit)
+4. Price closes above VWAP by more than 1%
+
+### 4. Risk Management Rules
+```
+- Maximum daily trades: 5
+- Maximum concurrent positions: 2
+- Daily loss limit: 5% of account
+- No trading in first 30 minutes after market open (avoid VWAP initialization)
+- No trading in last 30 minutes before market close
+- Weekend gap protection: Close all positions 30 minutes before Friday close
+```
+
+### 5. Position Sizing Formula
+```
+ATR = Average True Range (14-period)
+Stop Distance = 1.5 × ATR
+Position Size = (Account Balance × 0.02) / Stop Distance
+```
+
+### 6. Filter Conditions (Must all be true to trade)
+```
+- Daily volume > 1,000,000 shares (or equivalent for other assets)
+- Spread < 0.1% of price
+- No major economic news within 30 minutes
+- Market regime filter: 200-period SMA slope > 0 for longs, < 0 for shorts
+```
+
+## Implementation Pseudocode
+
+```python
+# PSEUDOCODE FOR BACKTEST IMPLEMENTATION
+
+# Initialize
+timeframe = "5min"
+rsi_period = 14
+rsi_overbought = 70
+rsi_oversold = 30
+vwap_tolerance = 0.005  # 0.5%
+atr_period = 14
+stop_multiplier = 1.5
+risk_per_trade = 0.02
+
+# For each new candle
+def on_new_candle(data):
+    # Calculate indicators
+    rsi = calculate_rsi(data.close, rsi_period)
+    vwap = calculate_vwap(data)  # Resets daily
+    atr = calculate_atr(data, atr_period)
+    volume_sma = sma(data.volume, 20)
+    
+    # Check filters
+    if not filters_passed(data):
+        return
+    
+    # Check for entries if under position limits
+    if no_position() and trades_today < 5:
+        
+        # Long entry check
+        if (rsi_crossed_above(rsi, 30) and
+            data.close > vwap and
+            abs(data.close - vwap) / vwap <= vwap_tolerance and
+            data.volume > volume_sma):
+            
+            stop_loss = data.close - (atr * stop_multiplier)
+            take_profit = data.close + (2 * atr * stop_multiplier)
+            position_size = calculate_position_size(stop_loss)
+            enter_long(position_size, stop_loss, take_profit)
+        
+        # Short entry check
+        elif (rsi_crossed_below(rsi, 70) and
+              data.close < vwap and
+              abs(data.close - vwap) / vwap <= vwap_tolerance and
+              data.volume > volume_sma):
+            
+            stop_loss = data.close + (atr * stop_multiplier)
+            take_profit = data.close - (2 * atr * stop_multiplier)
+            position_size = calculate_position_size(stop_loss)
+            enter_short(position_size, stop_loss, take_profit)
+    
+    # Check for exits on existing positions
+    if in_position():
+        # Check stop loss and take profit
+        check_exit_conditions()
+        
+        # Check indicator exits
+        if long_position and (rsi > 70 or data.close < vwap * 0.99):
+            exit_position()
+        elif short_position and (rsi < 30 or data.close > vwap * 1.01):
+            exit_position()
+
+def calculate_position_size(current_price, stop_price):
+    risk_amount = account_balance * risk_per_trade
+    risk_per_share = abs(current_price - stop_price)
+    return risk_amount / risk_per_share
+```
+
+## Data Requirements for Backtest
+```
+- OHLCV data (Open, High, Low, Close, Volume)
+- Minimum data: 30 days of 5-minute bars
+- Required for VWAP: Daily session start/end times
+- Corporate actions adjusted (for stocks)
+```
+
+## Performance Metrics to Track
+```
+- Win rate
+- Profit factor (gross profit / gross loss)
+- Sharpe ratio
+- Maximum drawdown
+- Average win/loss ratio
+- Number of trades per day
+- Average holding time
+- RSI accuracy at entry points
+- VWAP touch success rate
+```
+
+## Special Considerations
+1. **VWAP Reset:** Ensure VWAP resets at the correct market open time for the asset
+2. **Slippage:** Assume 0.1% slippage for backtesting
+3. **Commissions:** Include typical commission structure for the asset class
+4. **Data Quality:** Volume spikes should be investigated for data errors
+5. **Lookahead Bias:** Ensure no future data is used in calculations
+
+This strategy provides clear, codifiable rules with specific parameters and conditions that can be directly implemented in a backtesting framework.

@@ -1,0 +1,173 @@
+# EMA + Bollinger Bands Trading Strategy
+
+## Strategy Overview
+This strategy combines Exponential Moving Averages (EMA) with Bollinger Bands to identify trend direction and potential reversal points for mean reversion entries.
+
+## Core Components
+
+### 1. Indicators & Parameters
+```
+- Fast EMA: 20 periods
+- Slow EMA: 50 periods
+- Bollinger Bands: 20 periods, 2 standard deviations
+- ATR (for stop loss): 14 periods
+```
+
+### 2. Entry Conditions
+
+**LONG ENTRY (All conditions must be met):**
+1. **Trend Filter**: Price > Slow EMA (50) AND Fast EMA (20) > Slow EMA (50)
+2. **Bollinger Signal**: Price crosses BELOW lower Bollinger Band
+3. **Confirmation**: Next candle closes BACK INSIDE Bollinger Bands
+4. **Volume Filter**: Volume > 20-period volume average (optional but recommended)
+
+**SHORT ENTRY (All conditions must be met):**
+1. **Trend Filter**: Price < Slow EMA (50) AND Fast EMA (20) < Slow EMA (50)
+2. **Bollinger Signal**: Price crosses ABOVE upper Bollinger Band
+3. **Confirmation**: Next candle closes BACK INSIDE Bollinger Bands
+4. **Volume Filter**: Volume > 20-period volume average (optional but recommended)
+
+### 3. Exit Conditions
+
+**LONG EXIT (Any condition triggers exit):**
+1. **Take Profit**: 1.5x ATR from entry price
+2. **Stop Loss**: 1x ATR below entry price
+3. **Trailing Stop**: After price moves 1x ATR in profit, trail stop at 0.5x ATR below highest high since entry
+4. **Time Stop**: Exit after 10 bars if neither TP nor SL hit
+5. **Trend Reversal**: Fast EMA crosses below Slow EMA
+
+**SHORT EXIT (Any condition triggers exit):**
+1. **Take Profit**: 1.5x ATR from entry price
+2. **Stop Loss**: 1x ATR above entry price
+3. **Trailing Stop**: After price moves 1x ATR in profit, trail stop at 0.5x ATR above lowest low since entry
+4. **Time Stop**: Exit after 10 bars if neither TP nor SL hit
+5. **Trend Reversal**: Fast EMA crosses above Slow EMA
+
+### 4. Position Sizing & Risk Management
+```
+- Risk per trade: 1-2% of account capital
+- Maximum concurrent positions: 3
+- No new entries in same direction if 2 losing trades in last 5 trades
+- Daily loss limit: 5% (stop trading for the day)
+```
+
+## Implementation Pseudocode
+
+```python
+# Initialize indicators
+fast_ema = EMA(close, 20)
+slow_ema = EMA(close, 50)
+bb_middle = SMA(close, 20)
+bb_std = STD(close, 20)
+bb_upper = bb_middle + (bb_std * 2)
+bb_lower = bb_middle - (bb_std * 2)
+atr = ATR(14)
+volume_ma = SMA(volume, 20)
+
+# Entry logic
+def check_long_entry():
+    # Trend condition
+    trend_up = close > slow_ema and fast_ema > slow_ema
+    
+    # Bollinger condition (current candle)
+    bb_touch = low <= bb_lower
+    
+    # Confirmation (previous candle touched, current closed inside)
+    prev_touch = low[1] <= bb_lower[1]
+    curr_inside = close > bb_lower
+    
+    # Volume condition
+    volume_ok = volume > volume_ma
+    
+    return trend_up and bb_touch and prev_touch and curr_inside and volume_ok
+
+def check_short_entry():
+    # Trend condition
+    trend_down = close < slow_ema and fast_ema < slow_ema
+    
+    # Bollinger condition (current candle)
+    bb_touch = high >= bb_upper
+    
+    # Confirmation (previous candle touched, current closed inside)
+    prev_touch = high[1] >= bb_upper[1]
+    curr_inside = close < bb_upper
+    
+    # Volume condition
+    volume_ok = volume > volume_ma
+    
+    return trend_down and bb_touch and prev_touch and curr_inside and volume_ok
+
+# Exit logic
+def manage_long_position(entry_price, entry_bar):
+    current_bar = current_bar_index()
+    bars_held = current_bar - entry_bar
+    
+    # Calculate current values
+    current_atr = atr[0]
+    highest_since_entry = highest_high_since(entry_bar)
+    
+    # Take profit
+    tp_price = entry_price + (1.5 * current_atr)
+    
+    # Initial stop loss
+    sl_price = entry_price - (1 * current_atr)
+    
+    # Trailing stop (if in profit)
+    if highest_since_entry >= entry_price + current_atr:
+        sl_price = highest_since_entry - (0.5 * current_atr)
+    
+    # Time stop
+    if bars_held >= 10:
+        return "TIME_EXIT"
+    
+    # Trend reversal
+    if fast_ema < slow_ema:
+        return "TREND_EXIT"
+    
+    # Check price-based exits
+    if close >= tp_price:
+        return "TAKE_PROFIT"
+    elif close <= sl_price:
+        return "STOP_LOSS"
+    
+    return "HOLD"
+
+# Mirror for short positions
+def manage_short_position(entry_price, entry_bar):
+    # Similar logic inverted for shorts
+    ...
+
+# Risk management
+def calculate_position_size(account_balance, entry_price, stop_price):
+    risk_amount = account_balance * 0.01  # 1% risk
+    risk_per_share = abs(entry_price - stop_price)
+    position_size = risk_amount / risk_per_share
+    return min(position_size, account_balance * 0.1 / entry_price)  # Max 10% capital
+```
+
+## Additional Rules
+
+1. **Market Hours**: Only trade during main session (e.g., 9:30 AM - 4:00 PM for US equities)
+2. **Gap Protection**: Skip entry if price gaps > 2x ATR at open
+3. **Friday Close**: Close all positions 30 minutes before market close on Fridays
+4. **News Filter**: Avoid entries 30 minutes before and after major economic announcements
+5. **Slippage Assumption**: Assume 0.1% slippage on entries and exits
+
+## Performance Metrics to Track
+- Win rate
+- Profit factor
+- Sharpe ratio
+- Maximum drawdown
+- Average win/loss ratio
+- Number of trades per month
+- Long vs short performance
+
+## Notes for Backtest Implementation
+1. Use OHLC data with at least 100 periods pre-warmup
+2. Calculate all indicators before applying trading logic
+3. Account for transaction costs (commission + slippage)
+4. Use next-bar execution for realistic fills
+5. Include equity curve tracking
+6. Implement walk-forward analysis capability
+
+This strategy combines trend-following (EMA filter) with mean reversion (Bollinger Bands), creating a systematic approach that waits for pullbacks within established trends.

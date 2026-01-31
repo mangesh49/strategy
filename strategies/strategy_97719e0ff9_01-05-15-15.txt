@@ -1,0 +1,130 @@
+Here's a detailed trading strategy combining RSI and VWAP for mean reversion and trend confirmation:
+
+## Strategy: RSI-VWAP Mean Reversion with Trend Filter
+
+### 1. Core Components
+- **VWAP**: Volume Weighted Average Price (calculated from session start)
+- **RSI**: 14-period Relative Strength Index
+- **Timeframe**: 15-minute candles (adjustable)
+- **Trading Session**: Regular market hours (9:30 AM - 4:00 PM EST)
+
+### 2. Indicator Calculations
+
+#### VWAP Calculation:
+```
+Typical Price = (High + Low + Close) / 3
+VWAP = Cumulative(TP × Volume) / Cumulative(Volume)
+Reset VWAP at each new trading session
+```
+
+#### RSI Calculation (14-period):
+```
+RSI = 100 - (100 / (1 + RS))
+RS = Average Gain / Average Loss (over 14 periods)
+```
+
+### 3. Entry Conditions
+
+#### Long Entry (BUY):
+```
+Condition 1: Price crosses BELOW VWAP
+Condition 2: RSI < 30 (oversold)
+Condition 3: Price is at least 0.5% below VWAP
+Condition 4: Volume > 20-period SMA of volume
+Condition 5: No existing position in same direction
+```
+
+#### Short Entry (SELL):
+```
+Condition 1: Price crosses ABOVE VWAP
+Condition 2: RSI > 70 (overbought)
+Condition 3: Price is at least 0.5% above VWAP
+Condition 4: Volume > 20-period SMA of volume
+Condition 5: No existing position in same direction
+```
+
+### 4. Exit Conditions
+
+#### Profit Targets:
+- **Primary Target**: 1.5% from entry price
+- **Secondary Target**: 2.5% from entry price (trail stop after hitting 1.5%)
+
+#### Stop Loss:
+- **Initial Stop**: 1.0% from entry price
+- **Trailing Stop**: Activated after price moves 0.75% in favor
+- **Trail Distance**: 0.5% below highest price since entry (long) or above lowest price (short)
+
+#### Time-based Exit:
+- Close position after 4 hours if neither target nor stop is hit
+- Close all positions 15 minutes before market close
+
+### 5. Risk Management
+
+#### Position Sizing:
+```
+Position Size = (Account Risk % × Account Balance) / (Entry Price - Stop Price)
+Account Risk = 1% per trade
+Maximum Positions = 3 concurrent trades
+Maximum Sector Exposure = 20% of portfolio
+```
+
+#### Filters:
+- **Trend Filter**: Only trade with 200-period EMA trend
+  - Long: Price > 200 EMA
+  - Short: Price < 200 EMA
+- **Volatility Filter**: ATR(14) < 3% of current price
+- **Gap Filter**: Skip if opening gap > 2%
+
+### 6. Additional Rules
+
+#### Confirmation:
+- Wait for candle close after signal
+- Require 2 consecutive oversold/overbought RSI readings for stronger signals
+- VWAP slope must be consistent for last 3 periods
+
+#### Avoidance Conditions:
+- First 30 minutes of trading session
+- Last 45 minutes of trading session
+- Major economic news events (pre-defined list)
+- Low liquidity (average daily volume < 1M shares)
+
+### 7. Signal Priority
+1. RSI divergence with price (higher priority)
+2. VWAP as dynamic support/resistance
+3. Volume confirmation
+
+### 8. Parameters (Adjustable)
+```
+RSI_period = 14
+RSI_oversold = 30
+RSI_overbought = 70
+VWAP_deviation = 0.5%  # Minimum distance from VWAP
+Volume_SMA_period = 20
+EMA_trend_period = 200
+ATR_period = 14
+Max_trade_duration = 4 hours
+```
+
+### 9. Data Requirements for Backtest
+- OHLCV data (Open, High, Low, Close, Volume)
+- Timeframe: 15-minute intervals
+- Minimum data: 6 months for parameter optimization
+- Corporate actions adjusted
+
+### 10. Performance Metrics to Track
+- Win rate
+- Profit factor
+- Sharpe ratio
+- Maximum drawdown
+- Average win/loss ratio
+- Number of trades per day
+- Time in market
+
+### Implementation Notes:
+1. Calculate VWAP fresh each trading session
+2. Reset all indicators at market open
+3. Use exact prices (not typical price) for entry/exit execution
+4. Include 0.1% slippage and $0.005 per share commission in backtest
+5. Log all trades with entry/exit reasons for analysis
+
+This strategy combines mean reversion (RSI extremes) with volume-weighted price levels (VWAP) while using trend and volatility filters to improve signal quality. The detailed exit rules and risk management make it suitable for systematic implementation.
